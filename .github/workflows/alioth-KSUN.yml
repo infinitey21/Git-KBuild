@@ -182,13 +182,13 @@ jobs:
 
           if [[ "${{ matrix.kernel }}" == "2" ]]; then
             ./scripts/config --file "$DEFCONFIG" --disable CONFIG_KSU
-            ./scripts/config --file "$DEFCONFIG" --disable CONFIG_KSU_KPROBES_HOOK
+            ./scripts/config --file "$DEFCONFIG" --disable CONFIG_KSU_SYSCALL_TABLE_HOOK
             ./scripts/config --file "$DEFCONFIG" --disable CONFIG_KSU_MANUAL_HOOK
           else
             ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KSU
-            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KPROBES
-            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KPROBE_EVENTS
-            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KSU_KPROBES_HOOK
+            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KALLSYMS
+            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KALLSYMS_ALL
+            ./scripts/config --file "$DEFCONFIG" --enable CONFIG_KSU_SYSCALL_TABLE_HOOK
             ./scripts/config --file "$DEFCONFIG" --disable CONFIG_KSU_MANUAL_HOOK
           fi
 
@@ -232,14 +232,14 @@ jobs:
         run: |
           cd kernel_tree
           DEFCONFIG="arch/arm64/configs/vendor/alioth_defconfig"
-          
+
           chmod +x ./scripts/config
 
           # Function to toggle configs and echo the status
           toggle_config() {
             local feature=$1
             local state=$2
-            
+
             if [[ "$state" == 'true' ]]; then
               echo "  [+] Enabling $feature"
               ./scripts/config --file $DEFCONFIG --enable "$feature"
@@ -283,7 +283,7 @@ jobs:
           export KBUILD_BUILD_TIMESTAMP="$(TZ=UTC-7 date)"
           cd kernel_tree
           make O=out vendor/alioth_defconfig
-          grep -E "CONFIG_KSU|CONFIG_KPROBES" out/.config || true
+          grep -E "CONFIG_KSU|CONFIG_KALLSYMS" out/.config || true
           make O=out CC=clang -j$(nproc --all) CROSS_COMPILE=aarch64-linux-gnu- LLVM=1 LLVM_IAS=1
           if [[ "${{ matrix.kernel }}" == 1 ]]; then
             cp out/arch/arm64/boot/Image.gz ../Image.gz
